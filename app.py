@@ -207,7 +207,7 @@ if task == "Status Validation":
                             st.write(k + " -> " + str(list(v.columns)))
 
                 # Exclusion check
-                from validators import _build_article_map, _build_excl_map
+                from validators import _build_article_map, _build_excl_map, _normalise_article_no
                 excl_df     = data.get("exclusion", pd.DataFrame())
                 content_df  = data.get("content", pd.DataFrame())
                 if excl_df is not None and not excl_df.empty:
@@ -221,7 +221,8 @@ if task == "Status Validation":
                             "File with 'SKU' and 'Article No' columns."
                         )
                     else:
-                        matched = set(art_map.values()) & set(excl_map.keys())
+                        norm_art_vals = {_normalise_article_no(v) for v in art_map.values()}
+                        matched = norm_art_vals & set(excl_map.keys())
                         if matched:
                             st.success("Exclusion OK: " + str(len(matched)) + " Article Nos matched.")
                         else:
