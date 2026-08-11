@@ -397,8 +397,8 @@ def _apply_exclusion(article_no, tc_stock, excl_map, max_0, sku=None):
         return None
     excl_status = excl_map[match_key]
     if excl_status == "Inactive":
-        # If Max 0 is already Yes, no need to set max 0 again
-        max_action = "" if max_0 == "Yes" else "Set max 0"
+        # If Max 0 is already Yes, no need to set max again
+        max_action = "" if max_0 == "Yes" else "Set max"
         return ("Inactive", "Inactive as per AM Request", max_action)
     if excl_status == "Active":
         if tc_stock >= 1:
@@ -433,7 +433,7 @@ def _sku_logic(mp_status, mp_stock, ecom_status, tc_status,
 
         max_action = ""
         if comment == "Due to Ecom No" and max_0 == "No":
-            max_action = "Set max 0"
+            max_action = "Set max"
         elif comment in ("Due to 0 Stock", "Ecom Yes with Stock") and max_0 == "Yes":
             max_action = "Remove max"
 
@@ -579,7 +579,7 @@ def run_sku_validation(data, country):
         excl_inactive = has_excl & (excl_val == "Inactive")
         df.loc[excl_inactive, "Final Status"] = "Inactive"
         df.loc[excl_inactive, "Comments"] = "Inactive as per AM Request"
-        df.loc[excl_inactive, "Max Setup"] = np.where(df.loc[excl_inactive, "Max 0"] == "Yes", "", "Set max 0")
+        df.loc[excl_inactive, "Max Setup"] = np.where(df.loc[excl_inactive, "Max 0"] == "Yes", "", "Set max")
 
         # Exclusion = Active
         excl_active = has_excl & (excl_val == "Active")
@@ -602,7 +602,7 @@ def run_sku_validation(data, country):
         df.loc[cond_active, "Comments"] = "Ecom Yes with Stock"
         
         comment_is_ecom_no = df["Comments"] == "Due to Ecom No"
-        df.loc[no_excl & comment_is_ecom_no & (df["Max 0"] == "No"), "Max Setup"] = "Set max 0"
+        df.loc[no_excl & comment_is_ecom_no & (df["Max 0"] == "No"), "Max Setup"] = "Set max"
         
         comment_is_stock_or_ecom_active = df["Comments"].isin(["Due to 0 Stock", "Ecom Yes with Stock"])
         df.loc[no_excl & comment_is_stock_or_ecom_active & (df["Max 0"] == "Yes"), "Max Setup"] = "Remove max"
@@ -786,7 +786,7 @@ def run_pid_validation(data, country):
         excl_inactive = has_excl & (excl_val == "Inactive")
         df.loc[excl_inactive, "Final Status"] = "Inactive"
         df.loc[excl_inactive, "Comments"] = "Inactive as per AM Request"
-        df.loc[excl_inactive, "Max Setup"] = np.where(df.loc[excl_inactive, "Max 0"] == "Yes", "", "Set max 0")
+        df.loc[excl_inactive, "Max Setup"] = np.where(df.loc[excl_inactive, "Max 0"] == "Yes", "", "Set max")
 
         # Exclusion = Active
         excl_active = has_excl & (excl_val == "Active")
@@ -850,7 +850,7 @@ def run_pid_validation(data, country):
         # Remarks
         df["Remarks"] = "All Good"
         not_fc = ~final_check_bool
-        df.loc[not_fc, "Remarks"] = "Update status to " + df.loc[not_fc, "Final Status"]
+        df.loc[not_fc, "Remarks"] = "Change to " + df.loc[not_fc, "Final Status"]
 
         fc_not_sc = final_check_bool & (df["MP Stock"] != df["TC Stock"])
         
@@ -869,6 +869,8 @@ def run_pid_validation(data, country):
 
         inactive_fc_not_sc = fc_not_sc & (df["Final Status"] != "Active")
         df.loc[inactive_fc_not_sc, "Remarks"] = "Stock not pushed due to Inactive Status"
+
+        df["Update 0"] = np.where((df["TC Stock"] <= 0) & (df["MP Stock"] > 0), "Yes", "")
 
         # Convert numeric columns to object type to allow string '#N/A' overwrites for invalid rows
         for col in ["TC Stock", "Reserved Stock"]:
